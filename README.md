@@ -1,24 +1,24 @@
-# PC Monitor Dashboard
+# 🖥️ PC Monitor Dashboard
 
 Dashboard web en tiempo real para monitorear los recursos del sistema: CPU, GPU, RAM y consumo energético. Construido con FastAPI y Chart.js, con soporte para CPUs híbridos Intel (P-Core / E-Core).
 
 ---
 
-## Características
+## ✨ Características
 
-- **CPU** — uso total, frecuencia, temperatura, consumo en vatios y potencia por nucleo
-- **GPU** — uso, temperatura, VRAM usada/total y consumo en vatios
-- **RAM** — uso en GB, porcentaje y visualización segmentada
-- **Consumo energético** — gráfica de linea con historial de 60 segundos, picos y pico máximo de sesión
-- **Núcleos individuales** — barra de uso + temperatura por cada nucleo lógico
-- **Detección de topología híbrida** — diferencia automáticamente P-Core, HyperThread (HT) y E-Core en CPUs Intel de 12a gen en adelante
-- **Actualización en tiempo real** — WebSocket a 1 segundo, sin recargar página
-- **Modo oscuro** — diseño pensado para monitores de escritorio
-- **Responsive** — adaptado a escritorio, tablet y móvil
+- 🔵 **CPU** — uso total, frecuencia, temperatura, consumo en vatios y potencia por nucleo
+- 🟣 **GPU** — uso, temperatura, VRAM usada/total y consumo en vatios
+- 🟢 **RAM** — uso en GB, porcentaje y visualización segmentada
+- 🔴 **Consumo energético** — gráfica de linea con historial de 60 segundos, picos y pico máximo de sesión
+- ⚙️ **Núcleos individuales** — barra de uso + temperatura por cada nucleo lógico
+- 🧠 **Detección de topología híbrida** — diferencia automáticamente P-Core, HyperThread (HT) y E-Core en CPUs Intel de 12a gen en adelante
+- ⚡ **Actualización en tiempo real** — WebSocket a 1 segundo, sin recargar página
+- 🌙 **Modo oscuro** — diseño pensado para monitores de escritorio
+- 📱 **Responsive** — adaptado a escritorio, tablet y móvil
 
 ---
 
-## Stack tecnológico
+## 🛠️ Stack tecnológico
 
 | Capa | Tecnología |
 |------|-----------|
@@ -30,30 +30,30 @@ Dashboard web en tiempo real para monitorear los recursos del sistema: CPU, GPU,
 
 ---
 
-## Requisitos previos
+## 📋 Requisitos previos
 
 - **Python 3.10** o superior
 - **LibreHardwareMonitor** — necesario para temperaturas, datos de GPU y consumo energético
   - Descarga: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases
 
-> Sin LHM el dashboard funciona igualmente, pero solo muestra uso de CPU y RAM.
+> ⚠️ Sin LHM el dashboard funciona igualmente, pero solo muestra uso de CPU y RAM.
 
 ---
 
-## Configurar LibreHardwareMonitor
+## ⚙️ Configurar LibreHardwareMonitor
 
 LHM debe estar corriendo **antes** de abrir el dashboard para que los sensores de temperatura, GPU y consumo estén disponibles.
 
-1. Descargar desde la [página de releases](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases)
-2. Ejecutar `LibreHardwareMonitor.exe` como **Administrador**
-3. En el menú: `Options → Remote Web Server → Run`
-4. Verificar que el servidor esté activo en el puerto **8085**
+1. 📥 Descargar desde la [página de releases](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases)
+2. 🛡️ Ejecutar `LibreHardwareMonitor.exe` como **Administrador**
+3. 🌐 En el menú: `Options → Remote Web Server → Run`
+4. ✅ Verificar que el servidor esté activo en el puerto **8085**
 
 El dashboard mostrará el indicador **LHM: conectado** en el header cuando la conexión sea exitosa. Si LHM no está corriendo, el dashboard igual funciona pero sin temperaturas ni datos de GPU.
 
 ---
 
-## Instalación — Modo desarrollo
+## 🚀 Instalación — Modo desarrollo
 
 ```bash
 # 1. Clona el repositorio
@@ -75,7 +75,7 @@ uvicorn main:app --reload
 
 ---
 
-## Instalación — Generar ejecutable (.exe)
+## 📦 Instalación — Generar ejecutable (.exe)
 
 ```bash
 # Ejecuta el script de compilación (solo Windows)
@@ -89,14 +89,14 @@ dist/
 └── PCMonitor.exe     ← ejecutable final
 ```
 
-Antes de ejecutar `PCMonitor.exe`, abre LibreHardwareMonitor como Administrador y activa su servidor web (ver sección "Configurar LibreHardwareMonitor"). Luego al ejecutar `PCMonitor.exe`:
+Antes de ejecutar `PCMonitor.exe`, abre LibreHardwareMonitor como Administrador y activa su servidor web (ver sección "⚙️ Configurar LibreHardwareMonitor"). Luego al ejecutar `PCMonitor.exe`:
 
 1. Arranca el servidor FastAPI en el puerto 8000
 2. Abre el navegador automáticamente
 
 ---
 
-## Estructura del proyecto
+## 📁 Estructura del proyecto
 
 ```
 pc-monitor-dashboard/
@@ -115,7 +115,7 @@ pc-monitor-dashboard/
 
 ---
 
-## Cómo funciona la lectura de sensores
+## 🔬 Cómo funciona la lectura de sensores
 
 ```
 psutil
@@ -129,7 +129,7 @@ sensors.py
 └── Unifica ambas fuentes → JSON enviado por WebSocket cada 1s
 ```
 
-### Detección de topología CPU
+### 🧩 Detección de topología CPU
 
 | Condición | Resultado |
 |-----------|-----------|
@@ -147,7 +147,7 @@ LP 2×P ... final     → E-Core (físico, sin HT)
 
 ---
 
-## Notas y limitaciones
+## ⚠️ Notas y limitaciones
 
 - La lectura de temperaturas y GPU **requiere LHM corriendo con su servidor web habilitado**
 - LHM necesita **permisos de Administrador** para acceder a los sensores de hardware
@@ -157,7 +157,7 @@ LP 2×P ... final     → E-Core (físico, sin HT)
 
 ---
 
-## Dependencias
+## 📦 Dependencias
 
 ```
 fastapi
@@ -168,6 +168,6 @@ requests
 
 ---
 
-## Licencia
+## 📄 Licencia
 
 MIT — libre para usar, modificar y distribuir.
