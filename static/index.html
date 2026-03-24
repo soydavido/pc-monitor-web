@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PC Monitor</title>
+  <link rel="icon" type="image/x-icon" href="/static/lupa.ico" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #07090f;
+      --bg-card:   #0d1117;
+      --bg-card2:  #111827;
+      --border:    rgba(255,255,255,0.06);
+      --border-hi: rgba(56,189,248,0.25);
+      --text-1:    #e2e8f0;
+      --text-2:    #64748b;
+      --text-3:    #1e293b;
+      --cpu:       #38bdf8;
+      --gpu:       #a78bfa;
+      --ram:       #34d399;
+      --warn:      #fbbf24;
+      --danger:    #f87171;
+      --pwr:       #fb923c;
+      --radius:    12px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text-1);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 14px;
+      overflow-x: hidden;
+    }
+
+    /* Subtle grid overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px 24px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ── Header ─────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--text-1);
+    }
+
+    .logo-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cpu);
+      box-shadow: 0 0 10px var(--cpu);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    #clock {
+      font-size: 13px;
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      transition: all 0.3s;
+    }
+
+    .badge.connected {
+      border-color: rgba(52,211,153,0.4);
+      color: var(--ram);
+    }
+
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .badge.connected .badge-dot { animation: pulse 1.5s ease-in-out infinite; }
+
+    /* ── Main grid ───────────────────────────────────── */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto;
+      gap: 16px;
+    }
+
+    /* ── Card base ───────────────────────────────────── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: border-color 0.3s;
+      min-width: 0; /* evita que el grid CSS infle las cards más allá del contenedor */
+    }
+
+    .card:hover { border-color: var(--border-hi); }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .card-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--text-2);
+      text-transform: uppercase;
+    }
+
+    .card-value {
+      font-size: 36px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .card-value.cpu { color: var(--cpu); text-shadow: 0 0 20px rgba(56,189,248,0.4); }
+    .card-value.gpu { color: var(--gpu); text-shadow: 0 0 20px rgba(167,139,250,0.4); }
+    .card-value.ram { color: var(--ram); text-shadow: 0 0 20px rgba(52,211,153,0.4); }
+    .card-value.pwr { color: var(--pwr); text-shadow: 0 0 20px rgba(251,146,60,0.4); }
+
+    .card-subtitle {
+      font-size: 11px;
+      color: var(--text-2);
+      margin-top: 4px;
+    }
+
+    /* ── Chart container ─────────────────────────────── */
+    .chart-wrap {
+      position: relative;
+      height: 140px;
+    }
+
+    /* ── Stat row ─────────────────────────────────────── */
+    .stats {
+      display: flex;
+      gap: 0;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+
+    .stat {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 0 12px;
+      border-right: 1px solid var(--border);
+    }
+
+    .stat:first-child { padding-left: 0; }
+    .stat:last-child  { padding-right: 0; border-right: none; }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--text-2);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .stat-val {
+      font-size: 15px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-1);
+    }
+
+    /* ── RAM card ─────────────────────────────────────── */
+    .ram-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ram-track {
+      height: 10px;
+      background: var(--bg-card2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .ram-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--ram), #059669);
+      box-shadow: 0 0 12px rgba(52,211,153,0.3);
+      transition: width 0.6s ease;
+      width: 0%;
+    }
+
+    .ram-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-2);
+    }
+
+    /* ── Temps card ────────────────────────────────────── */
+    .temp-rows { display: flex; flex-direction: column; gap: 14px; }
+
+    .temp-row { display: flex; flex-direction: column; gap: 6px; }
+
+    .temp-row-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .temp-row-label { font-size: 11px; color: var(--text-2); letter-spacing: 0.08em; text-transform: uppercase; }
+
+    .temp-row-val { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .temp-track {
+      height: 6px;
+      background: var(--bg-card2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .temp-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.6s ease, background 0.6s ease;
+      width: 0%;
+    }
+
+    .temp-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-3);
+    }
+
+    /* ── Cores section ────────────────────────────────── */
+    .section-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--text-2);
+      text-transform: uppercase;
+    }
+
+    /* ── Help button + tooltip ───────────────────────── */
+    .help-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-2);
+      cursor: default;
+      flex-shrink: 0;
+      user-select: none;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .help-btn:hover { border-color: rgba(56,189,248,0.4); color: #38bdf8; }
+
+    .help-tooltip {
+      display: none;
+      position: absolute;
+      top: calc(100% + 10px);
+      left: 0;
+      width: 300px;
+      background: #0a1220;
+      border: 1px solid rgba(56,189,248,0.2);
+      border-radius: 10px;
+      padding: 16px;
+      z-index: 200;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+      flex-direction: column;
+      gap: 14px;
+      /* Evitar que se salga de pantalla */
+      max-width: calc(100vw - 32px);
+    }
+
+    .help-btn:hover .help-tooltip { display: flex; }
+
+    .help-entry {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    /* Fixed-width column so all badge + text pairs start at the same X */
+    .help-badge-wrap {
+      flex-shrink: 0;
+      width: 58px;
+      display: flex;
+      justify-content: flex-start;
+      padding-top: 2px;
+    }
+
+    .help-badge-wrap .core-badge {
+      white-space: nowrap;
+    }
+
+    .help-text {
+      font-size: 12px;
+      color: var(--text-2);
+      line-height: 1.6;
+      letter-spacing: 0;
+      text-transform: none;
+      font-weight: 400;
+    }
+
+    .help-text strong {
+      color: var(--text-1);
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .help-divider {
+      height: 1px;
+      background: var(--border);
+    }
+
+    .cores-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      overflow: visible; /* permite que el tooltip salga de los límites del card */
+    }
+
+    .cores-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .core-item {
+      background: var(--bg-card2);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border: 1px solid transparent;
+      transition: border-color 0.3s;
+    }
+
+    .core-item:hover { border-color: var(--border); }
+
+    .core-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .core-id-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .core-id {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-1);
+    }
+
+    .core-badge {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .core-badge.physical {
+      background: rgba(56,189,248,0.1);
+      color: #38bdf8;
+      border: 1px solid rgba(56,189,248,0.2);
+    }
+
+    .core-badge.virtual {
+      background: rgba(167,139,250,0.1);
+      color: #a78bfa;
+      border: 1px solid rgba(167,139,250,0.2);
+    }
+
+    /* Hybrid Intel badges */
+    .core-badge.pcore {
+      background: rgba(56,189,248,0.1);
+      color: #38bdf8;
+      border: 1px solid rgba(56,189,248,0.2);
+    }
+
+    .core-badge.ht {
+      background: rgba(129,140,248,0.1);
+      color: #818cf8;
+      border: 1px solid rgba(129,140,248,0.2);
+    }
+
+    .core-badge.ecore {
+      background: rgba(251,191,36,0.1);
+      color: #fbbf24;
+      border: 1px solid rgba(251,191,36,0.2);
+    }
+
+    .core-temp-val {
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .core-mid {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .core-pct-big {
+      font-size: 16px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-1);
+      min-width: 38px;
+    }
+
+    .core-bar-h {
+      flex: 1;
+      height: 5px;
+      background: var(--bg-card);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .core-bar-h-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.5s ease, background 0.4s ease;
+      width: 0%;
+    }
+
+    /* ── No-data placeholder ──────────────────────────── */
+    .no-data { color: var(--text-2); font-size: 13px; }
+
+    /* ── Responsive ───────────────────────────────────── */
+
+    /*
+      Breakpoints:
+        > 1000px  — 2 columnas, desktop completo
+        700–1000px — 2 columnas compacto
+        480–700px  — 1 columna, tablet/móvil grande
+        < 480px   — 1 columna, móvil pequeño
+    */
+
+    /* 2 columnas compacto: reducir tamaños sin cambiar layout */
+    @media (max-width: 1000px) {
+      .app         { padding: 14px 16px 24px; gap: 12px; }
+      .card        { padding: 16px; gap: 12px; }
+      .card-value  { font-size: 28px; }
+      .chart-wrap  { height: 110px; }
+      .stat-val    { font-size: 13px; }
+      .stat        { padding: 0 8px; }
+      .cores-grid  { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+      .help-tooltip { width: 270px; }
+    }
+
+    /* 1 columna: colapsar el grid principal */
+    @media (max-width: 700px) {
+      .grid        { grid-template-columns: 1fr; }
+      .app         { padding: 12px 14px 20px; gap: 10px; }
+      .card        { padding: 16px; gap: 12px; }
+      .card-value  { font-size: 30px; }
+      .chart-wrap  { height: 130px; }
+      .stat        { padding: 0 10px; }
+      .stat-val    { font-size: 14px; }
+      .cores-grid  { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 6px; }
+      .help-tooltip { width: 260px; }
+
+      /* Header compacto */
+      .header-right { gap: 8px; }
+      #clock        { display: none; }
+    }
+
+    /* Móvil — header y stats se apilan */
+    @media (max-width: 480px) {
+      .app    { padding: 8px 10px 16px; gap: 8px; }
+      header  { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+      .header-right { flex-wrap: wrap; gap: 6px; }
+      .badge  { padding: 3px 8px; font-size: 10px; }
+      .logo   { font-size: 13px; }
+
+      .card   { padding: 12px; gap: 10px; }
+      .card-value { font-size: 26px; }
+      .chart-wrap { height: 100px; }
+
+      /* Stats: 2 columnas en grid */
+      .stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        padding-top: 12px;
+      }
+      .stat             { padding: 0; border-right: none; }
+      .stat:first-child { padding-left: 0; }
+      .stat:last-child  { padding-right: 0; }
+      .stat-val         { font-size: 14px; }
+      .stat-label       { font-size: 10px; }
+
+      .cores-card { padding: 12px; }
+      .cores-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+      .help-tooltip { width: min(240px, calc(100vw - 24px)); }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-dot"></div>
+      PC MONITOR
+    </div>
+    <div class="header-right">
+      <span id="clock"></span>
+      <span class="badge" id="lhm-badge">
+        <span class="badge-dot"></span>
+        <span id="lhm-text">LHM: buscando…</span>
+      </span>
+      <span class="badge" id="ws-badge">
+        <span class="badge-dot"></span>
+        <span>WS</span>
+      </span>
+    </div>
+  </header>
+
+  <!-- Main 2x2 grid -->
+  <div class="grid">
+
+    <!-- CPU -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-label">CPU</div>
+          <div class="card-value cpu" id="cpu-val">0%</div>
+          <div class="card-subtitle" id="cpu-freq">— MHz</div>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="cpu-chart"></canvas>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Temperatura</span>
+          <span class="stat-val" id="cpu-temp">--</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Consumo</span>
+          <span class="stat-val" id="cpu-power">--</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Núcleos</span>
+          <span class="stat-val" id="cpu-cores">--</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- GPU -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-label">GPU</div>
+          <div class="card-value gpu" id="gpu-val">--%</div>
+          <div class="card-subtitle" id="gpu-vram">Sin datos de LHM</div>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="gpu-chart"></canvas>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Temperatura</span>
+          <span class="stat-val" id="gpu-temp">--</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Consumo</span>
+          <span class="stat-val" id="gpu-power">--</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">VRAM Uso</span>
+          <span class="stat-val" id="gpu-vram-pct">--</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RAM -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-label">Memoria RAM</div>
+          <div class="card-value ram" id="ram-val">0%</div>
+          <div class="card-subtitle" id="ram-detail">0 GB / 0 GB</div>
+        </div>
+      </div>
+      <div class="ram-bar-wrap" style="flex:1; justify-content:center;">
+        <div class="ram-track">
+          <div class="ram-fill" id="ram-fill"></div>
+        </div>
+        <div class="ram-labels">
+          <span>0 GB</span>
+          <span id="ram-total-label">0 GB</span>
+        </div>
+        <!-- Segmented visual -->
+        <div style="display:flex; gap:4px; margin-top:12px;" id="ram-segments"></div>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Usada</span>
+          <span class="stat-val" id="ram-used">--</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Libre</span>
+          <span class="stat-val" id="ram-free">--</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Total</span>
+          <span class="stat-val" id="ram-total">--</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Temperaturas -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-label">Temperaturas</div>
+      </div>
+      <div class="temp-rows">
+
+        <div class="temp-row">
+          <div class="temp-row-header">
+            <span class="temp-row-label">CPU</span>
+            <span class="temp-row-val" id="t-cpu-val">-- °C</span>
+          </div>
+          <div class="temp-track">
+            <div class="temp-fill" id="t-cpu-bar"></div>
+          </div>
+          <div class="temp-scale"><span>0°</span><span>50°</span><span>100°</span></div>
+        </div>
+
+        <div class="temp-row">
+          <div class="temp-row-header">
+            <span class="temp-row-label">GPU</span>
+            <span class="temp-row-val" id="t-gpu-val">-- °C</span>
+          </div>
+          <div class="temp-track">
+            <div class="temp-fill" id="t-gpu-bar"></div>
+          </div>
+          <div class="temp-scale"><span>0°</span><span>50°</span><span>100°</span></div>
+        </div>
+
+      </div>
+
+      <!-- Leyenda de colores -->
+      <div style="display:flex; gap:16px; margin-top:auto; padding-top:16px; border-top:1px solid var(--border);">
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-2);">
+          <div style="width:10px;height:10px;border-radius:2px;background:#34d399;"></div> &lt;50°C Fría
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-2);">
+          <div style="width:10px;height:10px;border-radius:2px;background:#fbbf24;"></div> 50–75° Normal
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-2);">
+          <div style="width:10px;height:10px;border-radius:2px;background:#f87171;"></div> &gt;75° Alta
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /grid -->
+
+  <!-- Consumo total de corriente -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-label">Consumo Total</div>
+        <div class="card-value pwr" id="pwr-val">-- W</div>
+        <div class="card-subtitle">CPU + GPU</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="card-label" style="margin-bottom:4px;">Pico sesión</div>
+        <div style="font-size:22px;font-weight:700;color:var(--pwr);font-variant-numeric:tabular-nums;" id="pwr-peak">-- W</div>
+      </div>
+    </div>
+    <div class="chart-wrap" style="height:180px;">
+      <canvas id="pwr-chart"></canvas>
+    </div>
+    <div class="stats">
+      <div class="stat">
+        <span class="stat-label">CPU</span>
+        <span class="stat-val" id="pwr-cpu">--</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">GPU</span>
+        <span class="stat-val" id="pwr-gpu">--</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Total actual</span>
+        <span class="stat-val" id="pwr-total">--</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Pico sesión</span>
+        <span class="stat-val" id="pwr-peak-stat">--</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CPU Cores -->
+  <div class="cores-card">
+    <div class="section-title-wrap">
+      <div class="section-title" id="cores-title">Núcleos CPU</div>
+      <span class="help-btn">?
+        <div class="help-tooltip">
+          <div class="help-entry">
+            <div class="help-badge-wrap">
+              <span class="core-badge pcore">P-Core</span>
+            </div>
+            <div class="help-text">
+              <strong>Performance Core</strong>
+              Núcleo físico de alto rendimiento. Ejecuta tareas exigentes como juegos, renders o compilaciones. Tiene HyperThreading activado.
+            </div>
+          </div>
+          <div class="help-divider"></div>
+          <div class="help-entry">
+            <div class="help-badge-wrap">
+              <span class="core-badge ht">HT</span>
+            </div>
+            <div class="help-text">
+              <strong>HyperThread</strong>
+              Hilo virtual generado por el P-Core. Comparte los recursos físicos del núcleo pero el sistema operativo lo trata como un procesador independiente. No tiene temperatura propia.
+            </div>
+          </div>
+          <div class="help-divider"></div>
+          <div class="help-entry">
+            <div class="help-badge-wrap">
+              <span class="core-badge ecore">E-Core</span>
+            </div>
+            <div class="help-text">
+              <strong>Efficiency Core</strong>
+              Núcleo físico de bajo consumo. Gestiona tareas en segundo plano y procesos del sistema sin desperdiciar energía. No tiene HyperThreading.
+            </div>
+          </div>
+        </div>
+      </span>
+    </div>
+    <div class="cores-grid" id="cores-grid"></div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+  // ── Constants ────────────────────────────────────────
+  const HISTORY = 60;
+  const cpuHist = new Array(HISTORY).fill(0);
+  const gpuHist = new Array(HISTORY).fill(0);
+  const pwrHist = new Array(HISTORY).fill(null);
+  let pwrPeak = 0;
+
+  // ── Clock ────────────────────────────────────────────
+  function updateClock() {
+    document.getElementById('clock').textContent =
+      new Date().toLocaleTimeString('es', { hour12: false });
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // ── Helpers ──────────────────────────────────────────
+  const $ = id => document.getElementById(id);
+
+  function fmt(v, unit = '', decimals = 0) {
+    if (v === null || v === undefined) return '--';
+    return v.toFixed(decimals) + (unit ? ' ' + unit : '');
+  }
+
+  function tempColor(t) {
+    if (t === null || t === undefined) return 'var(--text-2)';
+    if (t < 50) return '#34d399';
+    if (t < 75) return '#fbbf24';
+    return '#f87171';
+  }
+
+  function usageColor(u) {
+    if (u < 60) return 'var(--cpu)';
+    if (u < 85) return '#fbbf24';
+    return '#f87171';
+  }
+
+  // ── Chart factory ────────────────────────────────────
+  function makeChart(canvasId, color) {
+    const canvas = $(canvasId);
+    const ctx = canvas.getContext('2d');
+
+    const grad = ctx.createLinearGradient(0, 0, 0, 140);
+    grad.addColorStop(0, color + '55');
+    grad.addColorStop(1, color + '00');
+
+    return new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: new Array(HISTORY).fill(''),
+        datasets: [{
+          data: new Array(HISTORY).fill(0),
+          borderColor: color,
+          backgroundColor: grad,
+          borderWidth: 2,
+          fill: true,
+          tension: 0.4,
+          pointRadius: 0,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 400 },
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        scales: {
+          x: { display: false },
+          y: {
+            min: 0, max: 100,
+            grid: { color: 'rgba(255,255,255,0.03)', drawBorder: false },
+            ticks: {
+              color: '#1e293b',
+              font: { size: 10 },
+              maxTicksLimit: 4,
+              callback: v => v + '%'
+            }
+          }
+        }
+      }
+    });
+  }
+
+  const cpuChart = makeChart('cpu-chart', '#38bdf8');
+  const gpuChart = makeChart('gpu-chart', '#a78bfa');
+
+  // Grafica de watts: eje Y en vatios con autoescala, sin max fijo
+  function makeChartWatts(canvasId, color) {
+    const canvas = $(canvasId);
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 0, 180);
+    grad.addColorStop(0, color + '50');
+    grad.addColorStop(1, color + '00');
+    return new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: new Array(HISTORY).fill(''),
+        datasets: [{
+          data: new Array(HISTORY).fill(null),
+          borderColor: color,
+          backgroundColor: grad,
+          borderWidth: 2,
+          fill: true,
+          tension: 0.3,
+          pointRadius: 0,
+          spanGaps: true,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 300 },
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        scales: {
+          x: { display: false },
+          y: {
+            min: 0,
+            grid: { color: 'rgba(255,255,255,0.03)', drawBorder: false },
+            ticks: {
+              color: '#334155',
+              font: { size: 10 },
+              maxTicksLimit: 5,
+              callback: v => v + ' W'
+            }
+          }
+        }
+      }
+    });
+  }
+
+  const pwrChart = makeChartWatts('pwr-chart', '#fb923c');
+
+  function pushHistory(arr, val) {
+    arr.push(val ?? 0);
+    if (arr.length > HISTORY) arr.shift();
+  }
+
+  function updateChart(chart, history) {
+    chart.data.datasets[0].data = [...history];
+    chart.update('none');
+  }
+
+  // ── Cores grid ───────────────────────────────────────
+  let coresBuilt = false;
+
+  // Determine badge class + label for a given logical core index
+  function coreType(i, cpu) {
+    const { is_hybrid, p_core_count, physical_count, has_smt } = cpu;
+
+    if (is_hybrid) {
+      const pLogical = p_core_count * 2;
+      if (i < pLogical) {
+        return i % 2 === 0
+          ? { cls: 'pcore', label: 'P-Core' }
+          : { cls: 'ht',    label: 'HT'     };
+      }
+      return { cls: 'ecore', label: 'E-Core' };
+    }
+
+    if (has_smt && i >= physical_count) return { cls: 'virtual', label: 'SMT' };
+    return { cls: 'physical', label: 'Físico' };
+  }
+
+  function buildCores(cpu) {
+    const count = cpu.per_core.length;
+    const grid  = $('cores-grid');
+    grid.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const { cls, label } = coreType(i, cpu);
+      grid.insertAdjacentHTML('beforeend', `
+        <div class="core-item">
+          <div class="core-top">
+            <div class="core-id-wrap">
+              <span class="core-id">C${i}</span>
+              <span class="core-badge ${cls}">${label}</span>
+            </div>
+            <span class="core-temp-val" id="core-temp-${i}">--</span>
+          </div>
+          <div class="core-mid">
+            <span class="core-pct-big" id="core-pct-${i}">0%</span>
+            <div class="core-bar-h">
+              <div class="core-bar-h-fill" id="core-bar-${i}"></div>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+    coresBuilt = true;
+  }
+
+  function updateCores(cpu) {
+    const { per_core: perCore, per_core_temps: perCoreTemps } = cpu;
+    if (!perCore || perCore.length === 0) return;
+    if (!coresBuilt) buildCores(cpu);
+    perCore.forEach((pct, i) => {
+      const bar  = $(`core-bar-${i}`);
+      const lbl  = $(`core-pct-${i}`);
+      const tmpEl = $(`core-temp-${i}`);
+      if (bar) {
+        bar.style.width = pct + '%';
+        // Color by load: cyan → yellow → red
+        bar.style.background = pct < 60
+          ? 'linear-gradient(90deg,#38bdf8,#0ea5e9)'
+          : pct < 85
+            ? 'linear-gradient(90deg,#fbbf24,#f59e0b)'
+            : 'linear-gradient(90deg,#f87171,#ef4444)';
+      }
+      if (lbl) lbl.textContent = pct.toFixed(0) + '%';
+      if (tmpEl && perCoreTemps) {
+        const t = perCoreTemps[i] ?? null;
+        tmpEl.textContent = t !== null ? t.toFixed(0) + '°C' : '--';
+        tmpEl.style.color = tempColor(t);
+      }
+    });
+  }
+
+  // ── RAM segments (visual blocks) ─────────────────────
+  let segBuilt = false;
+  const SEG_COUNT = 20;
+
+  function buildSegments() {
+    const wrap = $('ram-segments');
+    wrap.innerHTML = '';
+    for (let i = 0; i < SEG_COUNT; i++) {
+      wrap.insertAdjacentHTML('beforeend',
+        `<div id="seg-${i}" style="flex:1;height:6px;border-radius:3px;background:var(--bg-card2);transition:background 0.4s;"></div>`
+      );
+    }
+    segBuilt = true;
+  }
+
+  function updateSegments(pct) {
+    if (!segBuilt) buildSegments();
+    const filled = Math.round((pct / 100) * SEG_COUNT);
+    for (let i = 0; i < SEG_COUNT; i++) {
+      const seg = $(`seg-${i}`);
+      if (!seg) continue;
+      seg.style.background = i < filled ? '#34d399' : 'var(--bg-card2)';
+      seg.style.boxShadow = i < filled ? '0 0 4px rgba(52,211,153,0.4)' : 'none';
+    }
+  }
+
+  // ── Dashboard update ─────────────────────────────────
+  function update(d) {
+    const { cpu, gpu, memory, power, lhm_connected } = d;
+
+    // LHM badge
+    const lhmBadge = $('lhm-badge');
+    if (lhm_connected) {
+      lhmBadge.classList.add('connected');
+      $('lhm-text').textContent = 'LHM: conectado';
+    } else {
+      lhmBadge.classList.remove('connected');
+      $('lhm-text').textContent = 'LHM: desconectado';
+    }
+
+    // ── CPU ──
+    const cpuPct = cpu.usage ?? 0;
+    pushHistory(cpuHist, cpuPct);
+    updateChart(cpuChart, cpuHist);
+    $('cpu-val').textContent = cpuPct.toFixed(0) + '%';
+    $('cpu-val').style.color = usageColor(cpuPct);
+    $('cpu-freq').textContent = cpu.frequency ? cpu.frequency + ' MHz' : '-- MHz';
+    $('cpu-temp').textContent = fmt(cpu.temperature, '°C');
+    $('cpu-temp').style.color = tempColor(cpu.temperature);
+    $('cpu-power').textContent = fmt(cpu.power, 'W', 1);
+    if (cpu.is_hybrid) {
+      $('cpu-cores').textContent = `${cpu.p_core_count}P+${cpu.e_core_count}E`;
+    } else {
+      $('cpu-cores').textContent = cpu.physical_count
+        ? `${cpu.physical_count}F/${cpu.logical_count}L`
+        : (cpu.per_core ? cpu.per_core.length : '--');
+    }
+    // Título dinámico con topología real
+    if (!coresBuilt && cpu.logical_count) {
+      let title;
+      if (cpu.is_hybrid) {
+        title = `Núcleos CPU — ${cpu.p_core_count} P-Core (×2 HT) + ${cpu.e_core_count} E-Core — ${cpu.logical_count} lógicos`;
+      } else if (cpu.has_smt) {
+        title = `Núcleos CPU — ${cpu.physical_count} Físicos + ${cpu.logical_count - cpu.physical_count} SMT — ${cpu.logical_count} lógicos`;
+      } else {
+        title = `Núcleos CPU — ${cpu.logical_count} Físicos`;
+      }
+      $('cores-title').textContent = title;
+    }
+    updateCores(cpu);
+
+    // ── GPU ──
+    const gpuPct = gpu.usage ?? null;
+    pushHistory(gpuHist, gpuPct);
+    updateChart(gpuChart, gpuHist);
+    $('gpu-val').textContent = gpuPct !== null ? gpuPct.toFixed(0) + '%' : '--%';
+    $('gpu-temp').textContent = fmt(gpu.temperature, '°C');
+    $('gpu-temp').style.color = tempColor(gpu.temperature);
+    $('gpu-power').textContent = fmt(gpu.power, 'W', 1);
+
+    if (gpu.memory_used !== null && gpu.memory_total !== null) {
+      const vramPct = ((gpu.memory_used / gpu.memory_total) * 100).toFixed(0);
+      $('gpu-vram').textContent = `VRAM ${gpu.memory_used.toFixed(1)} / ${gpu.memory_total.toFixed(1)} GB`;
+      $('gpu-vram-pct').textContent = vramPct + '%';
+    } else {
+      $('gpu-vram').textContent = 'Sin datos de LHM';
+      $('gpu-vram-pct').textContent = '--';
+    }
+
+    // ── RAM ──
+    const ramPct = memory.percent;
+    $('ram-val').textContent = ramPct.toFixed(0) + '%';
+    $('ram-detail').textContent = `${memory.used} GB / ${memory.total} GB`;
+    $('ram-fill').style.width = ramPct + '%';
+    $('ram-total-label').textContent = memory.total + ' GB';
+    $('ram-used').textContent = memory.used + ' GB';
+    $('ram-free').textContent = (memory.total - memory.used).toFixed(1) + ' GB';
+    $('ram-total').textContent = memory.total + ' GB';
+    updateSegments(ramPct);
+
+    // ── Temps ──
+    function setTempBar(barId, valId, temp) {
+      const c = tempColor(temp);
+      $(valId).textContent = temp !== null ? temp.toFixed(1) + ' °C' : '-- °C';
+      $(valId).style.color = c;
+      $(barId).style.width = temp !== null ? Math.min(temp, 100) + '%' : '0%';
+      $(barId).style.background = c;
+      $(barId).style.boxShadow = temp ? `0 0 8px ${c}66` : 'none';
+    }
+
+    setTempBar('t-cpu-bar', 't-cpu-val', cpu.temperature);
+    setTempBar('t-gpu-bar', 't-gpu-val', gpu.temperature);
+
+    // ── Corriente / Potencia ──
+    const pwrTotal = power?.total ?? null;
+    pwrHist.push(pwrTotal);
+    if (pwrHist.length > HISTORY) pwrHist.shift();
+    pwrChart.data.datasets[0].data = [...pwrHist];
+    pwrChart.update('none');
+
+    if (pwrTotal !== null) {
+      if (pwrTotal > pwrPeak) pwrPeak = pwrTotal;
+      $('pwr-val').textContent = pwrTotal.toFixed(1) + ' W';
+      $('pwr-peak').textContent = pwrPeak.toFixed(1) + ' W';
+      $('pwr-peak-stat').textContent = pwrPeak.toFixed(1) + ' W';
+    } else {
+      $('pwr-val').textContent = '-- W';
+    }
+    $('pwr-cpu').textContent   = fmt(power?.cpu,   'W', 1);
+    $('pwr-gpu').textContent   = fmt(power?.gpu,   'W', 1);
+    $('pwr-total').textContent = fmt(power?.total, 'W', 1);
+  }
+
+  // ── WebSocket ────────────────────────────────────────
+  function connect() {
+    const wsBadge = $('ws-badge');
+    const ws = new WebSocket(`ws://${location.host}/ws`);
+
+    ws.onopen = () => {
+      wsBadge.classList.add('connected');
+    };
+
+    ws.onmessage = e => {
+      try { update(JSON.parse(e.data)); }
+      catch (err) { console.error('Parse error', err); }
+    };
+
+    ws.onclose = () => {
+      wsBadge.classList.remove('connected');
+      setTimeout(connect, 3000);
+    };
+
+    ws.onerror = () => ws.close();
+  }
+
+  connect();
+</script>
+</body>
+</html>
