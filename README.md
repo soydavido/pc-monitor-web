@@ -4,6 +4,16 @@ Dashboard web en tiempo real para monitorear los recursos del sistema: CPU, GPU,
 
 ---
 
+## 📸 Capturas de pantalla
+
+### Vista completa
+![Vista completa](public/VistaCompleta.png)
+
+### Vista compacta
+![Vista compacta](public/VistaCompacta.png)
+
+---
+
 ## ✨ Características
 
 - 🔵 **CPU** — uso total, frecuencia, temperatura, consumo en vatios y potencia por nucleo
