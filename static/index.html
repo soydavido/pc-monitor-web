@@ -66,8 +66,9 @@
       align-items: center;
       justify-content: space-between;
       padding: 14px 20px;
-      background: var(--bg-card);
+      background: linear-gradient(135deg, #0d1117 0%, #0c1520 100%);
       border: 1px solid var(--border);
+      border-bottom-color: rgba(56,189,248,0.12);
       border-radius: var(--radius);
     }
 
@@ -79,6 +80,13 @@
       font-weight: 700;
       letter-spacing: 0.12em;
       color: var(--text-1);
+    }
+
+    .logo-text {
+      background: linear-gradient(90deg, #e2e8f0 30%, var(--cpu) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
     }
 
     .logo-dot {
@@ -103,8 +111,10 @@
 
     #clock {
       font-size: 16px;
-      color: var(--text-2);
+      color: var(--text-1);
       font-variant-numeric: tabular-nums;
+      font-weight: 500;
+      letter-spacing: 0.05em;
     }
 
     .badge {
@@ -165,11 +175,31 @@
       display: flex;
       flex-direction: column;
       gap: 16px;
-      transition: border-color 0.3s;
-      min-width: 0; /* evita que el grid CSS infle las cards más allá del contenedor */
+      transition: border-color 0.3s, box-shadow 0.3s;
+      min-width: 0;
     }
 
     .card:hover { border-color: var(--border-hi); }
+
+    .card.cpu-card {
+      border-top: 2px solid rgba(56,189,248,0.45);
+      background: linear-gradient(160deg, rgba(56,189,248,0.04) 0%, var(--bg-card) 45%);
+    }
+    .card.cpu-card:hover {
+      border-color: rgba(56,189,248,0.35);
+      border-top-color: rgba(56,189,248,0.7);
+      box-shadow: 0 0 28px rgba(56,189,248,0.06);
+    }
+
+    .card.gpu-card {
+      border-top: 2px solid rgba(167,139,250,0.45);
+      background: linear-gradient(160deg, rgba(167,139,250,0.04) 0%, var(--bg-card) 45%);
+    }
+    .card.gpu-card:hover {
+      border-color: rgba(167,139,250,0.35);
+      border-top-color: rgba(167,139,250,0.7);
+      box-shadow: 0 0 28px rgba(167,139,250,0.06);
+    }
 
     .card-header {
       display: flex;
@@ -193,6 +223,9 @@
       color: var(--text-1);
       line-height: 1;
     }
+
+    .card-label-big.cpu { color: var(--cpu); text-shadow: 0 0 24px rgba(56,189,248,0.3); }
+    .card-label-big.gpu { color: var(--gpu); text-shadow: 0 0 24px rgba(167,139,250,0.3); }
 
     .card-hw-name {
       font-size: 11px;
@@ -630,7 +663,7 @@
   <header>
     <div class="logo">
       <div class="logo-dot"></div>
-      PC MONITOR
+      <span class="logo-text">SYSTEM MONITOR</span>
     </div>
     <div class="header-right">
       <span id="clock"></span>
@@ -650,10 +683,10 @@
   <div class="grid">
 
     <!-- CPU -->
-    <div class="card">
+    <div class="card cpu-card">
       <div class="card-header">
         <div>
-          <div class="card-label-big">CPU</div>
+          <div class="card-label-big cpu">CPU</div>
           <div class="card-hw-name" id="cpu-name"></div>
           <div class="card-subtitle" id="cpu-freq">— MHz</div>
         </div>
@@ -679,10 +712,10 @@
     </div>
 
     <!-- GPU -->
-    <div class="card">
+    <div class="card gpu-card">
       <div class="card-header">
         <div>
-          <div class="card-label-big">GPU</div>
+          <div class="card-label-big gpu">GPU</div>
           <div class="card-hw-name" id="gpu-name"></div>
           <div class="card-subtitle" id="gpu-vram">Sin datos de LHM</div>
         </div>

@@ -63,8 +63,9 @@
       align-items: center;
       justify-content: space-between;
       padding: 8px 14px;
-      background: var(--bg-card);
+      background: linear-gradient(135deg, #0d1117 0%, #0c1520 100%);
       border: 1px solid var(--border);
+      border-bottom-color: rgba(56,189,248,0.12);
       border-radius: var(--radius);
     }
 
@@ -72,6 +73,13 @@
       display: flex; align-items: center; gap: 8px;
       font-size: 13px; font-weight: 700;
       letter-spacing: 0.1em; color: var(--text-1);
+    }
+
+    .logo-text {
+      background: linear-gradient(90deg, #e2e8f0 30%, var(--cpu) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
     }
 
     .logo-dot {
@@ -84,7 +92,7 @@
 
     .header-right { display: flex; align-items: center; gap: 10px; }
 
-    #clock { font-size: 16px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+    #clock { font-size: 16px; color: var(--text-1); font-variant-numeric: tabular-nums; font-weight: 500; letter-spacing: 0.05em; }
 
     .badge {
       display: flex; align-items: center; gap: 5px;
@@ -137,9 +145,29 @@
       display: flex; flex-direction: column; gap: 8px;
       min-height: 0; min-width: 0;
       overflow: hidden;
-      transition: border-color .3s;
+      transition: border-color .3s, box-shadow .3s;
     }
     .card:hover { border-color: rgba(56,189,248,.2); }
+
+    .card.cpu-card {
+      border-top: 2px solid rgba(56,189,248,0.45);
+      background: linear-gradient(160deg, rgba(56,189,248,0.04) 0%, var(--bg-card) 45%);
+    }
+    .card.cpu-card:hover {
+      border-color: rgba(56,189,248,0.35);
+      border-top-color: rgba(56,189,248,0.7);
+      box-shadow: 0 0 20px rgba(56,189,248,0.06);
+    }
+
+    .card.gpu-card {
+      border-top: 2px solid rgba(167,139,250,0.45);
+      background: linear-gradient(160deg, rgba(167,139,250,0.04) 0%, var(--bg-card) 45%);
+    }
+    .card.gpu-card:hover {
+      border-color: rgba(167,139,250,0.35);
+      border-top-color: rgba(167,139,250,0.7);
+      box-shadow: 0 0 20px rgba(167,139,250,0.06);
+    }
 
     .card-label {
       font-size: 10px; font-weight: 700;
@@ -152,6 +180,9 @@
       letter-spacing: 0.1em; text-transform: uppercase;
       color: var(--text-1); line-height: 1;
     }
+
+    .card-label-big.cpu { color: var(--cpu); text-shadow: 0 0 20px rgba(56,189,248,0.3); }
+    .card-label-big.gpu { color: var(--gpu); text-shadow: 0 0 20px rgba(167,139,250,0.3); }
 
     .card-hw-name {
       font-size: 10px; color: var(--text-2);
@@ -179,12 +210,14 @@
     /* ── Chart ────────────────────────────────────────── */
     .chart-wrap {
       position: relative;
-      flex: 1; min-height: 0;
+      flex: 1;
+      min-height: 60px;
     }
 
     .chart-wrap-fixed {
       position: relative;
-      height: 62px; flex-shrink: 0;
+      flex: 1;
+      min-height: 0;
     }
 
     /* ── Stats row ────────────────────────────────────── */
@@ -234,7 +267,7 @@
   <header>
     <div class="logo">
       <div class="logo-dot"></div>
-      PC MONITOR
+      <span class="logo-text">SYSTEM MONITOR</span>
       <span style="font-size:10px;color:var(--text-2);font-weight:400;letter-spacing:.05em;margin-left:4px;">COMPACT</span>
     </div>
     <div class="header-right">
@@ -255,10 +288,10 @@
   <div class="grid">
 
     <!-- CPU -->
-    <div class="card">
+    <div class="card cpu-card">
       <div class="card-header">
         <div>
-          <div class="card-label-big">CPU</div>
+          <div class="card-label-big cpu">CPU</div>
           <div class="card-hw-name" id="cpu-name"></div>
           <div class="card-subtitle" id="cpu-freq">— MHz</div>
         </div>
@@ -284,10 +317,10 @@
     </div>
 
     <!-- GPU -->
-    <div class="card">
+    <div class="card gpu-card">
       <div class="card-header">
         <div>
-          <div class="card-label-big">GPU</div>
+          <div class="card-label-big gpu">GPU</div>
           <div class="card-hw-name" id="gpu-name"></div>
           <div class="card-subtitle" id="gpu-vram">Sin datos de LHM</div>
         </div>
