@@ -36,6 +36,11 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 async def root():
     return FileResponse(STATIC_DIR + "/index.html")
 
+@app.get("/compact")
+async def compact():
+    return FileResponse(STATIC_DIR + "/compact.html")
+
+
 @app.get("/api/metrics")
 async def api_metrics():
     return await asyncio.to_thread(get_metrics)

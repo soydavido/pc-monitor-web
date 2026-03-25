@@ -13,6 +13,11 @@ async def root():
     return FileResponse("static/index.html")
 
 
+@app.get("/compact")
+async def compact():
+    return FileResponse("static/compact.html")
+
+
 @app.get("/api/metrics")
 async def api_metrics():
     return await asyncio.to_thread(get_metrics)
