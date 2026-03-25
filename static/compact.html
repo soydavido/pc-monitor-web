@@ -237,7 +237,7 @@
     <div class="card">
       <div class="card-header">
         <div>
-          <div class="card-label">CPU</div>
+          <div class="card-label">CPU <span id="cpu-name" style="font-size:10px;font-weight:500;letter-spacing:0.04em;color:var(--text-2);text-transform:none;margin-left:4px;"></span></div>
           <div class="card-value cpu" id="cpu-val">0%</div>
           <div class="card-subtitle" id="cpu-freq">— MHz</div>
         </div>
@@ -265,7 +265,7 @@
     <div class="card">
       <div class="card-header">
         <div>
-          <div class="card-label">GPU</div>
+          <div class="card-label">GPU <span id="gpu-name" style="font-size:10px;font-weight:500;letter-spacing:0.04em;color:var(--text-2);text-transform:none;margin-left:4px;"></span></div>
           <div class="card-value gpu" id="gpu-val">--%</div>
           <div class="card-subtitle" id="gpu-vram">Sin datos de LHM</div>
         </div>
@@ -502,6 +502,7 @@
     $('lhm-text').textContent = lhm_connected ? 'LHM: ON' : 'LHM: OFF';
 
     // CPU
+    if (cpu.name) $('cpu-name').textContent = cpu.name;
     const cpuPct = cpu.usage ?? 0;
     push(cpuHist, cpuPct);
     syncChart(cpuChart, cpuHist);
@@ -516,6 +517,7 @@
       : (cpu.physical_count ? `${cpu.physical_count}F/${cpu.logical_count}L` : '--');
 
     // GPU
+    if (gpu.name) $('gpu-name').textContent = gpu.name;
     const gpuPct = gpu.usage ?? null;
     push(gpuHist, gpuPct ?? 0);
     syncChart(gpuChart, gpuHist);

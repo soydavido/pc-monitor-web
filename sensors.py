@@ -1,4 +1,5 @@
 import re
+import platform
 import psutil
 import requests
 from datetime import datetime
@@ -30,8 +31,12 @@ def _traverse(node: dict, hw_type: str, result: dict) -> None:
     children: list = node.get("Children", [])
 
     if "cpu" in image:
+        if hw_type != "cpu":
+            result.setdefault("cpu_name", text)
         hw_type = "cpu"
     elif any(k in image for k in ("gpu", "nvidia", "amd-r")):
+        if hw_type != "gpu":
+            result.setdefault("gpu_name", text)
         hw_type = "gpu"
 
     val = _parse_value(value_str)
@@ -175,9 +180,13 @@ def get_metrics() -> Dict[str, Any]:
     if cpu_power is not None or gpu_power is not None:
         total_power = round((cpu_power or 0) + (gpu_power or 0), 1)
 
+    cpu_name = (lhm.get("cpu_name") if lhm else None) or platform.processor()
+    gpu_name = lhm.get("gpu_name") if lhm else None
+
     return {
         "timestamp": datetime.now().isoformat(),
         "cpu": {
+            "name":           cpu_name,
             "usage":          cpu_pct,
             "temperature":    lhm.get("cpu_temp") if lhm else None,
             "per_core":       per_core,
@@ -192,6 +201,7 @@ def get_metrics() -> Dict[str, Any]:
             "power":          cpu_power,
         },
         "gpu": {
+            "name":         gpu_name,
             "usage":        lhm.get("gpu_load") if lhm else None,
             "temperature":  lhm.get("gpu_temp") if lhm else None,
             "memory_used":  lhm.get("gpu_mem_used") if lhm else None,
