@@ -75,7 +75,7 @@ def main() -> None:
     print(f"[APP] Dashboard → http://localhost:{PORT}")
     print("[APP] Cierra esta ventana o pulsa Ctrl+C para detener.\n")
 
-    uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning")
+    uvicorn.run(app, host="0.0.0.0", port=PORT, log_level="warning")
 
 if __name__ == "__main__":
     main()
