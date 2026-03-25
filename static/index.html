@@ -102,7 +102,7 @@
     }
 
     #clock {
-      font-size: 13px;
+      font-size: 16px;
       color: var(--text-2);
       font-variant-numeric: tabular-nums;
     }
@@ -127,6 +127,11 @@
       color: var(--ram);
     }
 
+    .badge.error {
+      border-color: rgba(248,113,113,0.5);
+      color: var(--danger);
+    }
+
     .badge-dot {
       width: 6px;
       height: 6px;
@@ -135,6 +140,13 @@
     }
 
     .badge.connected .badge-dot { animation: pulse 1.5s ease-in-out infinite; }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.15; }
+    }
+
+    .badge.error .badge-dot { animation: blink 0.8s ease-in-out infinite; }
 
     /* ── Main grid ───────────────────────────────────── */
     .grid {
@@ -162,7 +174,7 @@
     .card-header {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: center;
     }
 
     .card-label {
@@ -171,6 +183,25 @@
       letter-spacing: 0.12em;
       color: var(--text-2);
       text-transform: uppercase;
+    }
+
+    .card-label-big {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-1);
+      line-height: 1;
+    }
+
+    .card-hw-name {
+      font-size: 11px;
+      color: var(--text-2);
+      margin-top: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 220px;
     }
 
     .card-value {
@@ -622,10 +653,11 @@
     <div class="card">
       <div class="card-header">
         <div>
-          <div class="card-label">CPU <span id="cpu-name" style="font-size:10px;font-weight:500;letter-spacing:0.04em;color:var(--text-2);text-transform:none;margin-left:4px;"></span></div>
-          <div class="card-value cpu" id="cpu-val">0%</div>
+          <div class="card-label-big">CPU</div>
+          <div class="card-hw-name" id="cpu-name"></div>
           <div class="card-subtitle" id="cpu-freq">— MHz</div>
         </div>
+        <div class="card-value cpu" id="cpu-val">0%</div>
       </div>
       <div class="chart-wrap">
         <canvas id="cpu-chart"></canvas>
@@ -650,10 +682,11 @@
     <div class="card">
       <div class="card-header">
         <div>
-          <div class="card-label">GPU <span id="gpu-name" style="font-size:10px;font-weight:500;letter-spacing:0.04em;color:var(--text-2);text-transform:none;margin-left:4px;"></span></div>
-          <div class="card-value gpu" id="gpu-val">--%</div>
+          <div class="card-label-big">GPU</div>
+          <div class="card-hw-name" id="gpu-name"></div>
           <div class="card-subtitle" id="gpu-vram">Sin datos de LHM</div>
         </div>
+        <div class="card-value gpu" id="gpu-val">--%</div>
       </div>
       <div class="chart-wrap">
         <canvas id="gpu-chart"></canvas>
@@ -1085,9 +1118,11 @@
     const lhmBadge = $('lhm-badge');
     if (lhm_connected) {
       lhmBadge.classList.add('connected');
+      lhmBadge.classList.remove('error');
       $('lhm-text').textContent = 'LHM: conectado';
     } else {
       lhmBadge.classList.remove('connected');
+      lhmBadge.classList.add('error');
       $('lhm-text').textContent = 'LHM: desconectado';
     }
 
@@ -1193,6 +1228,7 @@
 
     ws.onopen = () => {
       wsBadge.classList.add('connected');
+      wsBadge.classList.remove('error');
     };
 
     ws.onmessage = e => {
@@ -1202,6 +1238,7 @@
 
     ws.onclose = () => {
       wsBadge.classList.remove('connected');
+      wsBadge.classList.add('error');
       setTimeout(connect, 3000);
     };
 
